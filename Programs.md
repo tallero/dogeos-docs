@@ -31,6 +31,8 @@ context of DogeOS sorted by alphabetical order.
     https://github.com/themartiancompany/android-app-utils),
 - [`android-camera`](
     https://github.com/themartiancompany/android-camera),
+- [`android-camera-recorder`](
+    https://github.com/themartiancompany/android-camera-recorder),
 - [`android-display-dim`](
     https://github.com/themartiancompany/android-display-dim),
 - [`android-display-utils`](
@@ -67,6 +69,8 @@ context of DogeOS sorted by alphabetical order.
     https://github.com/themartiancompany/aspe.js),
 - [`bbrightnessctl`](
     https://github.com/themartiancompany/bbrightnessctl),
+- [`bssid-tools`](
+    https://github.com/themartiancompany/bssid-tools),
 - [`caca-utils`](
     https://github.com/themartiancompany/caca-utils),
 - [`cert-tools`](
@@ -153,6 +157,8 @@ context of DogeOS sorted by alphabetical order.
     https://github.com/themartiancompany/gur),
 - [`gurl`](
     https://github.com/themartiancompany/gurl),
+- [`hotnamectl`](
+    https://github.com/themartiancompany/hotnamectl),
 - [`hotspot-resolver`](
     https://github.com/themartiancompany/hotspot-resolver),
 - [`key-gen`](
