@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-
 # SPDX-License-Identifier: AGPL-3.0
 
 #    -----------------------------------------------------
@@ -27,10 +25,16 @@
 #    If not, see <https://www.gnu.org/licenses/>.
 
 SHELL ?= bash
-_VERSION ?= 0.0.25
+_VERSION ?= 0.0.0
 _PROJECT=dogeos
-_MAN_DOMAIN ?= $(_PROJECT).docs.humaninstrumentalityproject.org
+_DATA_TYPE ?= docs
+_GHPAGES_CUSTOM_DOMAIN ?= true
+_DOMAIN_ROOT ?= humaninstrumentalityproject.org
+_DOMAIN ?= $(_PROJECT).$(_DATA_TYPE).$(_DOMAIN_ROOT)
 _GITHUB_NS ?= themartiancompany
+_GHPAGES_HTTP_URL ?= https://$(_GITHUB_NS).github.io/$(_PROJECT)-$(_DATA_TYPE)
+_HTTP_URL ?= https://$(_DOMAIN)
+HTML_GENERATOR ?= pandoc
 PREFIX ?= /usr/local
 DOC_DIR=$(DESTDIR)$(PREFIX)/share/doc/$(_PROJECT)
 DATA_DIR=$(DESTDIR)$(PREFIX)/share/$(_PROJECT)
@@ -63,25 +67,50 @@ build-doc:
 	mkdir \
 	  -p \
 	  "build"
-	# sed \
-	#   "s/insert.version.here/$(_VERSION)/g" \
-	#   "variables.rst" > \
-	#   "build/variables.rst"; \
-        # _DOMAIN="$(_PROJECT).man.$(_MAN_DOMAIN)"; \
-	# _GH_DOMAIN="https://$(_GITHUB_NS).github.io/$(_PROJECT)-man"; \
-	# if [[ "$(_GITHUB_NS)" != ""  ]]; then \
-	#   sed \
-	#     "s|insert.domain.here|$${_GH_DOMAIN}|g" \
-	#     -i \
-	#     "build/index.variables.rst"; \
-	# fi
+	sed \
+	  "s/insert.version.here/$(_VERSION)/g" \
+	  "variables.rst" > \
+	  "build/variables.rst"; \
+	_HTTP_URL="$(_HTTP_URL)"; \
+	if [[ "$(_GHPAGES_CUSTOM_DOMAIN)" == "true" ]]; then \
+	  _MAN_URL="$(_GHPAGES_HTTP_URL)"; \
+	fi; \
+	sed \
+	  "s|insert.domain.here|$${_HTTP_URL}|g" \
+	  -i \
+	  "build/variables.rst"; \
 	cp \
 	  -r \
+	  "COPYING" \
 	  $(DOCS_MD_FILES) \
 	  $(DOCS_RST_FILES) \
+	  *".html" \
+	  *".tags" \
 	  "build"; \
+	for _file in *"tags.html"; do \
+	  sed \
+	    "s|insert.domain.here|$${_HTTP_URL}|g" \
+	    -i \
+	    "build/$${_file}"; \
+	done; \
+	make \
+	  build-doc-md-$(HTML_GENERATOR); \
+	make \
+	  build-doc-rst-$(HTML_GENERATOR); \
+	cp \
+	  "build/README.html" \
+	  "build/index.html"; \
+	rm \
+	  -vf \
+	  "$${PWD}/build/"*".tags" \
+	  "$${PWD}/build/"*".tags.html" \
+	  "$${PWD}/build/"*".md" \
+	  "$${PWD}/build/"*".rst"
+
+build-doc-md-docutils:
+
 	cd \
-	  build; \
+	  "build"; \
 	for _file in $(DOCS_MD_FILES); do \
 	  _msg=( \
 	    "Processing $${_file}" \
@@ -92,15 +121,55 @@ build-doc:
 	    "s/.md)/.html)/g" \
 	    -i \
 	    "$${PWD}/$${_file}"; \
-	  pandoc \
-	    --verbose \
-	    -V \
-	      title:"" \
-	    -s \
-	      "$${PWD}/$${_file}" \
-	     -o \
+	  sed \
+	    "s/.rst)/.html)/g" \
+	    -i \
+	    "$${PWD}/$${_file}"; \
+	  rst2html \
+	    "$${PWD}/$${_file}" \
 	    "$${PWD}/$${_file%.md}.html"; \
 	done
+
+build-doc-md-pandoc:
+
+	cd \
+	  "build"; \
+	for _file in $(DOCS_MD_FILES); do \
+	  _msg=( \
+	    "Processing $${_file}" \
+	  ); \
+	  echo \
+	    "$${_msg[*]}"; \
+	  sed \
+	    "s/.md)/.html)/g" \
+	    -i \
+	    "$${PWD}/$${_file}"; \
+	  sed \
+	    "s/.rst)/.html)/g" \
+	    -i \
+	    "$${PWD}/$${_file}"; \
+	  cat \
+	    "$${PWD}/$${_file%.md}.tags" \
+	    "$${PWD}/$${_file}" > \
+	    "$${PWD}/$${_file%.md}.web.md"; \
+	  pandoc \
+	    --verbose \
+	    -s \
+	      "$${PWD}/$${_file%.md}.web.md" \
+	    -H \
+	      "$${PWD}/$${_file%.md}.tags.html" \
+	    -H \
+	      "dark-mode.html" \
+	    -V \
+	      title:"" \
+	    -o \
+	      "$${PWD}/$${_file%.md}.html"; \
+	done
+
+build-doc-rst-docutils:
+
+	cd \
+	  "build"; \
 	for _file in $(DOCS_RST_FILES); do \
 	  _msg=( \
 	    "Processing $${_file}" \
@@ -112,12 +181,35 @@ build-doc:
 	    "$${PWD}/$${_file%.rst}.html"; \
 	done
 
+build-doc-rst-pandoc:
+
+	cd \
+	  "build"; \
+	for _file in $(DOCS_RST_FILES); do \
+	  _msg=( \
+	    "Processing $${_file}" \
+	  ); \
+	  echo \
+	    "$${_msg[*]}"; \
+	  rst2html \
+	    "$${PWD}/$${_file}" \
+	    "$${PWD}/$${_file%.rst}.html"; \
+	  pandoc \
+	    --verbose \
+	    -s \
+	      "$${PWD}/$${_file}" \
+	    -H \
+	      "$${PWD}/$${_file%.rst}.tags.html" \
+	    -H \
+	      "dark-mode.html" \
+	    -o \
+	      "$${PWD}/$${_file%.rst}.html"; \
+	done
+
 build-gh-pages:
 
 	make \
 	  build-doc
-	ls \
-	  -lsh
 	git \
 	  init \
 	    "build" \
@@ -125,7 +217,7 @@ build-gh-pages:
 	      "gh-pages" || \
 	git \
 	  clone \
-	    "https://github.com/$(_GITHUB_NS)/$(_PROJECT)-docs" \
+	    "https://github.com/$(_GITHUB_NS)/$(_PROJECT)-$(_DATA_TYPE)" \
 	    --branch \
 	      "gh-pages" \
 	    "build" || \
@@ -136,7 +228,7 @@ build-gh-pages:
 	  remote \
 	    add \
 	      "origin" \
-	      "github:$(_GITHUB_NS)/$(_PROJECT)-docs" || \
+	      "github:$(_GITHUB_NS)/$(_PROJECT)-$(_DATA_TYPE)" || \
 	true; \
 	git \
 	  -C \
@@ -147,14 +239,10 @@ build-gh-pages:
 	true; \
 	cd \
 	  "build"; \
-	cp \
-	  "README.html" \
-	  "index.html"; \
-	rm \
-	  "$${PWD}/"*.md; \
 	git \
 	  add \
-	    *".html"; \
+	    *".html" \
+	    "COPYING"; \
 	git \
  	  commit \
 	    -a \
@@ -162,56 +250,14 @@ build-gh-pages:
 	    -m \
 	    "Build HTML documentation." || \
 	true
-	# for _file in $(MAN_FILES); do \
-	#   cat \
-	#     "$${_file%.rst}" | \
-	#     groff \
-	#       -mandoc \
-	#       -T \
-	#         "html" > \
-	#     "$${_file%.1.rst}.html"; \
-	# done; \
-	# rst2html \
-	#   "$${PWD}/index.rst" \
-	#   "$${PWD}/index.html"; \
-	# rm \
-	#   "$${PWD}/"*.1 \
-	#   "$${PWD}/"*".1.rst" \
-	#   "$${PWD}/"*".rst"; \
-	# git \
-	#   add \
-	#     *".html"; \
-	# git \
- 	#   commit \
-	#     -a \
-	#     -S \
-	#     -m \
-	#     "Build manual pages."
 
 install-doc:
 
-	# $(INSTALL_FILE) \
-	#   $(DOCS_MD_FILES) \
-	#   -t \
-	#   $(DOC_DIR)
 	$(INSTALL_FILE) \
-	  "README.md" \
+	  $(MD_FILES) \
+	  $(RST_FILES) \
 	  -t \
-	  $(DOC_DIR)/README.man.md
-
-install-man:
-
-	$(_INSTALL_DIR) \
-	  "$(MAN_DIR)/man1"
-	if [[ ! -e "build" ]]; then \
-	  make \
-	    build-man; \
-	fi
-	for _file in $(MAN_FILES); do \
-          $(_INSTALL_FILE) \
-	    "$${PWD}/build/$${_file%.rst}" \
-	    "$(MAN_DIR)/man1/$${_file%.rst}"; \
-	done
+	  $(DOC_DIR)
 
 publish: publish-gh-pages
 
@@ -225,7 +271,8 @@ publish-gh-pages:
 	  push \
 	    "origin" \
 	    "gh-pages" \
-	    --force
+	    --force || \
+	true
 
 uninstall: uninstall-man
 
@@ -237,4 +284,19 @@ uninstall-man:
 	    "$(MAN_DIR)/man1/$${_file%.rst}"; \
 	done
 
-.PHONY: build-man build-gh-pages install install-doc install-man publish publish-gh-pages uninstall uninstall-man
+_PHONY_TARGETS=\
+  build-gh-pages \
+  build-doc \
+  build-doc-md-docutils \
+  build-doc-md-pandoc \
+  build-doc-rst-docutils \
+  build-doc-rst-pandoc \
+  install \
+  install-doc \
+  install-man \
+  publish \
+  publish-gh-pages \
+  uninstall \
+  uninstall-man
+
+.PHONY: $(_PHONY_TARGETS)
